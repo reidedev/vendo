@@ -4,37 +4,29 @@
     <title>VENDO</title>
     <script src="http://localhost:8080/reidedev.github.io/dev.js" data-sw=true>
   </script><script type="module">
-    import $ from "dom"
-    import toast from "toast"
-    import jwk from "jwk"
-    import store from "store"
-    import github from "github"
-    import tyc from "tyc"
-    import jsform from "jsform"
-    import cropi from "cropi"
-    import confirma from "confirma"
-
-    const new_user = true,
+    const {
+      $
+    } = dev,
+    new_user = true,
       PRECIO = "500CUP",
       ADMIN = 56059870,
       SIZE = 15,
       main = $('<main data-css="w:100% h:100% ds:flex">', "body"),
       VS = 'vs-1',
-      data = store(VS),
-      {
+      data = dev.store(VS), {
         u: user,
         t: token
-      } = await jwk({
+      } = await dev.jwk({
         "crv": "P-256",
         "ext": true,
         "key_ops": ["verify"],
         "kty": "EC",
         "x": "GmrXZGZa-FqAMeKWLggA_C8sl_4PI70NZxAcIdP9ZrE",
         "y": "9ecwYpx-gyE-vHjiHtrAZL1LYbAvQR8cUHauIIsm6ak"
-      }, devjs.urlParam.u || store('user')) || {};
+      }, dev.urlParam.u || dev.store('user')) || {};
 
     if(!user && !new_user)
-      toast(429)
+      dev.toast(429)
     else if(!user) {
       main.html(`<div data-css="m:auto mxw:16rem ta:center">
       <p data-css="fw:900 fs:2.6rem">Vendo</p>
@@ -43,7 +35,10 @@
       <button data-css="bg:#fff p:0.4rem bs:none br:0.4rem shadow:sm fw:700">Notificar Pago</button>
     </div>`).dcss("bg:#0088CC cl:#fff")
       $("button").click(function () {
-        tyc(["Acepta que la app puede dejar de funcionar sin previo aviso", "La transferencia no se devuelve si deja de funcionar", "Ha realizado el pago para obtener un id de transferencia válido."], () => jsform("", {
+        if(!dev.isMobile)
+          dev.toast("Solo puede validar desde un celular")
+        else
+          dev.tyc(["Acepta que la app puede dejar de funcionar sin previo aviso", "La transferencia no se devuelve si deja de funcionar", "Ha realizado el pago para obtener un id de transferencia válido."], () => dev.jsform("", {
           Transferencia: "number",
           Movil: "tel"
         }, function ({
@@ -51,22 +46,38 @@
           movil
         }) {
           if(!movil || !transferencia)
-            toast("Rellene los campos del formulario")
+            dev.toast("Rellene los campos del formulario")
           else if(movil.length != 8)
-            toast("Invalid phone")
+            dev.toast("Invalid phone")
           else
             window.open(`smsto:${ADMIN}?body=${encodeURIComponent(`http://localhost:8080/vendo/?tmw=${transferencia}&movil=${movil}\n\nSolicitud de licencia para DEMO`)}`)
         }))
       })
-      /*alert(await github({
-      owner: "devjs",
-      repo: "vendo",
-      token: "",
-      content: "h".repeat(9500000),
-      message: "h",
-      path: "io/i.txt"
-    }))*/
     } else {
+      const bar = $('<div data-css="ps:fixed ds:flex gap:0.3rem t:0 r:0 m:0.3rem bg:#fff7 cl:#000 p:0.3rem shadow:sm br:0.7rem"></div>', "body")
+      $('<i-con>plus</i-con>', bar).click(add)
+      $('<i-con>share</i-con>', bar).click(() => window.open(`whatsapp://send?text=${encodeURIComponent(`**Vendo**\n> Ahora puede ver nuestros productos en venta desde su celular con vendo\n\nhttp://reidedev.github.io/vendo/${user}`)}`))
+      $('<i-con>cloud</i-con>', bar).click(() => {
+        if(!dev.isMobile)
+          dev.toast("Solo publicar desde el celular")
+        else 
+          dev.tyc(["Recuerde que solo verán su stock quienes tengan el link", "La app puede dejar de funcionar en cualquier momento", "Los cambios demoran uno o dos minutos en estar online"], async () => {
+          const cloud = await dev.github({
+            owner: 'reidedev',
+            repo: 'vendo',
+            token,
+            path: 'index.html',
+            content: dev.newhtml(main.outerHTML()).result,
+            message: user
+          })
+          dev.toast({
+            0: "Sin conexión a internet",
+            401: "Error de autorización",
+            422: "Intente más tarde"
+          } [cloud] || "Error " + cloud)
+        })
+      })
+
       main.dcss("flexw:wrap align:start mxw:43rem m:auto p:1.5rem_0.5rem ovy:auto").on("dblclick", async function (e) {
         e.preventDefault()
         e.stopPropagation()
@@ -75,7 +86,7 @@
         const tag = elm.tagName
 
         if(tag === 'IMG') {
-          const src = await cropi(1, 1)
+          const src = await dev.cropi(1, 1)
           src && elm.src(src) && save()
         } else if(tag === 'SPAN') {
           const value = elm.text()
@@ -100,9 +111,9 @@
           return;
         const div = $(e.target).parent('article')
         if(div)
-          confirma("Eliminar producto", () => {
+          dev.confirma("Eliminar producto", () => {
             div.remove()
-            toast("Eliminado")
+            dev.toast("Eliminado")
             save()
           })
       })
@@ -114,13 +125,13 @@
         main.find(".name").dcss("w:100% ww:break-word line:1 fs:0.8em fw:700 ds:block p:0.1rem")
         main.find(".details").dcss("w:100% ww:break-word line:1 fs:0.6em fw:300 ds:block p:0.1rem cl:#006b7a mb:auto")
         main.find("[data-price]").dcss("cl:#000 w:100% line:1 p:0.1rem mt:auto br:0.4rem fw:900 fs:1em ls:-0.01em ds:block")
-        main.find("[data-whatsapp]").href("whatsapp://send?phone=" + (user || 'demo'))
-        store(VS, main.html())
+        main.find(".wsp").href("whatsapp://send?phone=" + (user || 'demo')).text(user)
+        dev.store(VS, main.html())
       }
 
       function add() {
-        if(main.find('article').length >= 60)
-          return toast("Límite de productos alcanzado.")
+        if(main.find('article').length >= 30)
+          return dev.toast("Límite de productos alcanzado.")
         const s = $(`<article data-reveal>
       <img src="data:image/webp;base64,UklGRq4FAABXRUJQVlA4WAoAAAAwAAAAXwAAXwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZBTFBIZAMAAA2Qc21zWjmj0TKGscKSmbFK/kFqqqBMlS5pGUpsmTnpmJmZGXzvojeWjjzS2rNSOEVEQHAkOW6z5NDaZDlqXeQf4H+jNnr++E5VqEFT5tRZAAq0IgIzz6qzM0V8ZiQqQoyjTxdPvmHFsLVxoRA1JkKD0ABpHQERgEKtBRGYeVadlQESn9BERail9V1Hzfyw4WX+WDqzGMWtiaKrsa/ClYUNhGJwqM7OEISwcNDMsxAIZfjcPcfzxqZisalZlklETfXur3MCB6P9q81kt2+rrlz4cWvO42KhSVVhWtvByoRRAHLOp6N5YsT0YpOoAP+yXodF297liHXFJhWGQCRYPm9DjrM2R81VIYjqMMFxr15lxoJCLDEQ0VuJM7MNxxVaywKSkiMuZ0bnKJGByGbs8SEzKpoVBiSNdVFmyO8agzh2GcvirKB1LBi5tNkdfq7K0dtKhQ5KzdlwT/rVNqpwVNp2PzuWLKuukfApCJVr0da4MTtOLV8xqBSC+e/9jXkAby1+dFy/SumJrD2ndHSc6L2gMctJAdUJ1Q6MqtRrIW8zt4BeOXrp/DoBo2ktApDV8w+BK32AJneY/TlZo9CMBB1Kv07pK8wpcZi9OjETh9m3EyuCMKJ7H7gRKsafAR1Kr05pyin5LTCiksCNzMBaV53r8eqUftecaT/BdZu/7ziw/pzYgyvPTul3x9l3whAwQkkH1qcTb91LEEJQ+uExknDESQIxYiUOsz8nbjdkDqxvJ953HYbMxPzrntkzHFi/TjLh7DvBGHHWvVCMOIlD6dHJ2ndYicPs18msq5wEHUq/Tmbd4w1hTFScIRAFbWSVcNZVDEBp56yr4mdv1FoqlcPs00nq1vxDVBvEul3W1pQ/vtZL5cinU2XLt/zxYJCBc+TTqVP0IH9cGBmCUUXV19OMidcHCwfdo1PfNzc4VoenV2pwYH059Yzf7wNOOzBbau1XJa/2AiuePp8iMQF/M/rGr04Cs115NatMaq0AHPSOc8Lyyk5Vb96bY3Z7dGjy0BJEBAQBIDU5CapDLQyMRSEEEo6wqVBLgoG4Jfp6Zxd0RDt5fVj/+upyDaBlghoAhAYQyn6lCQOUhYNEJZTZZ4glbvz2oL2zsic9iRpiAlBAF2LV0WWmFBZGCmBR2TCklOh/jQZWUDggVAAAADAGAJ0BKmAAYAA/DXCuUCwmpCKxyAGAIYlpAACEZQxDQH3YeDNhxW6y5huD5B4fs6c4zR/dOwZnsAAA/uqR//r3//rsn/+2AAF3gAAAfbZx4AAAAA==">
       <div class="box">
@@ -129,7 +140,7 @@
         <span class="details">Producto</span>
         <div data-css="ds:flex items:center gap:0.3rem"><i-con>cart</i-con><span data-price>0</span></div>
       </div>
-      </article>`).prependTo(main)[0].scrollIntoView({
+      </article>`).after(main.find("div"))[0].scrollIntoView({
           block: "center"
         })
         save()
@@ -138,8 +149,14 @@
       if(data) {
         main.html(data)
       } else {
+        main.html(`<div data-css="w:100% p:0.5rem fs:0.7rem">
+          <h1 data-css="m:0"><i-con>cart</i-con> <span>ShopName</span></h1>
+          <i-con>whatsapp</i-con> <a class="wsp" data-css="td:none cl:#0088CC fw:700">whatsapp</a>
+          <section data-css="ds:block"><i-con>pin</i-con><span>Ubicados en Banes</span></section>
+        </div>`)
+
         let a = 1
-        while(a <= 11) {
+        while(a <= 8) {
           add()
           a++
         }
